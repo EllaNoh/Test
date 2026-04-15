@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>독서 기록 앱</title>
+
+<style>
+body {
+    font-family: Arial;
+    background: #f4f6f8;
+    padding: 20px;
+}
+
+.container {
+    max-width: 1000px;
+    margin: auto;
+}
+
+h1 {
+    text-align: center;
+}
+
+input, textarea, select {
+    width: 100%;
+    margin: 5px 0;
+    padding: 8px;
+}
+
+button {
+    padding: 8px;
+    border: none;
+    cursor: pointer;
+}
+
+.add-btn { background: green; color: white; width: 100%; }
+.delete-btn { background: red; color: white; }
+.edit-btn { background: orange; color: white; }
+
+.book-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 10px;
+}
+
+.card {
+    background: white;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.cover {
+    width: 100%;
+    height: 150px;
+    object-fit: cover;
+}
+
+.stars { color: gold; }
+
+.search {
+    margin-bottom: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>📚 독서 기록 앱</h1>
+
+    <input class="search" type="text" id="search" placeholder="검색..." oninput="renderBooks()">
+
+    <div>
+        <input type="text" id="title" placeholder="책 제목">
+        <input type="text" id="author" placeholder="저자">
+        <input type="date" id="date">
+
+        <select id="rating">
+            <option value="">별점</option>
+            <option value="1">⭐</option>
+            <option value="2">⭐⭐</option>
+            <option value="3">⭐⭐⭐</option>
+            <option value="4">⭐⭐⭐⭐</option>
+            <option value="5">⭐⭐⭐⭐⭐</option>
+        </select>
+
+        <textarea id="review" placeholder="한줄평"></textarea>
+
+        <input type="file" id="coverInput" onchange="previewImage(event)">
+        <img id="preview" style="width:100%; display:none;">
+
+        <button class="add-btn" onclick="addBook()">저장</button>
+    </div>
+
+    <div class="book-list" id="bookList"></div>
+</div>
+
+<script>
+let books = [];
+let editIndex = -1;
+let coverData = "";
+
+// 저장
+function saveBooks() {
+    localStorage.setItem("books", JSON.stringify(books));
+}
+
+// 불러오기
+function loadBooks() {
+    const saved = localStorage.getItem("books");
+    if (saved) {
+        books = JSON.parse(saved);
+    } else {
+        books = [];
+    }
+}
+
+// 렌더링
+function renderBooks() {
+    const keyword = document.getElementById("search").value.toLowerCase();
+    const list = document.getElementById("bookList");
+    list.innerHTML = "";
+
+    books.forEach((b, i) => {
+        if (!b.title.toLowerCase().includes(keyword) &&
+            !b.author.toLowerCase().includes(keyword)) return;
+
+        list.innerHTML += `
+        <div class="card">
+            ${b.cover ? `<img src="${b.cover}" class="cover">` : ""}
+            <div style="padding:10px">
+                <h3>${b.title}</h3>
+                <p>${b.author}</p>
+                <p>${b.date}</p>
+                <p class="stars">${"⭐".repeat(b.rating)}</p>
+                <p>${b.review}</p>
+                <button class="edit-btn" onclick="editBook(${i})">수정</button>
+                <button class="delete-btn" onclick="deleteBook(${i})">삭제</button>
+            </div>
+        </div>
+        `;
+    });
+}
+
+// 추가 / 수정
+function addBook() {
+    const book = {
+        title: title.value,
+        author: author.value,
+        date: date.value,
+        rating: rating.value,
+        review: review.value,
+        cover: coverData
+    };
+
+    if (!book.title || !book.author) {
+        alert("필수 입력!");
+        return;
+    }
+
+    if (editIndex >= 0) {
+        books[editIndex] = book;
+        editIndex = -1;
+    } else {
+        books.push(book);
+    }
+
+    saveBooks();
+    renderBooks();
+    resetForm();
+}
+
+// 삭제
+function deleteBook(i) {
+    books.splice(i,1);
+    saveBooks();
+    renderBooks();
+}
+
+// 수정
+function editBook(i) {
+    const b = books[i];
+    title.value = b.title;
+    author.value = b.author;
+    date.value = b.date;
+    rating.value = b.rating;
+    review.value = b.review;
+    coverData = b.cover;
+    editIndex = i;
+}
+
+// 이미지
+function previewImage(e) {
+    const reader = new FileReader();
+    reader.onload = () => {
+        coverData = reader.result;
+        preview.src = coverData;
+        preview.style.display = "block";
+    };
+    reader.readAsDataURL(e.target.files[0]);
+}
+
+// 초기화
+function resetForm() {
+    document.querySelectorAll("input, textarea, select").forEach(el => el.value="");
+    preview.style.display="none";
+    coverData="";
+}
+
+// 시작
+loadBooks();
+renderBooks();
+</script>
+
+</body>
+</html>
