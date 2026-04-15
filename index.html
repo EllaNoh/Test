@@ -39,24 +39,37 @@ button {
 .book-list {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-    gap: 10px;
+    gap: 15px;
 }
 
 .card {
     background: white;
     border-radius: 10px;
     overflow: hidden;
+    text-align: center;
 }
 
+/* 🔥 핵심: 표지 영역 */
 .cover {
     width: 100%;
-    height: 150px;
-    object-fit: cover;
+    height: 240px;              /* 크기 고정 */
+    object-fit: contain;        /* 잘림 방지 */
+    background: #f0f0f0;        /* 빈 공간 */
+    padding: 10px;              /* 여백 */
 }
 
 .stars { color: gold; }
 
 .search {
+    margin-bottom: 10px;
+}
+
+.preview {
+    width: 100%;
+    height: 200px;
+    object-fit: contain;
+    background: #f0f0f0;
+    display: none;
     margin-bottom: 10px;
 }
 </style>
@@ -86,7 +99,7 @@ button {
         <textarea id="review" placeholder="한줄평"></textarea>
 
         <input type="file" id="coverInput" onchange="previewImage(event)">
-        <img id="preview" style="width:100%; display:none;">
+        <img id="preview" class="preview">
 
         <button class="add-btn" onclick="addBook()">저장</button>
     </div>
@@ -107,11 +120,7 @@ function saveBooks() {
 // 불러오기
 function loadBooks() {
     const saved = localStorage.getItem("books");
-    if (saved) {
-        books = JSON.parse(saved);
-    } else {
-        books = [];
-    }
+    books = saved ? JSON.parse(saved) : [];
 }
 
 // 렌더링
@@ -185,10 +194,12 @@ function editBook(i) {
     rating.value = b.rating;
     review.value = b.review;
     coverData = b.cover;
+    preview.src = coverData;
+    preview.style.display = coverData ? "block" : "none";
     editIndex = i;
 }
 
-// 이미지
+// 이미지 미리보기
 function previewImage(e) {
     const reader = new FileReader();
     reader.onload = () => {
